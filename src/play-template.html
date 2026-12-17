@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>STRADA — Passo Sera (free clone)</title>
+<style>
+  html, body { margin: 0; padding: 0; overflow: hidden; background: #0a0f14; font-family: 'Segoe UI', Arial, sans-serif; color: #fff; }
+  #game-container { position: fixed; inset: 0; }
+  canvas { display: block; }
+  #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #0a0f14; z-index: 50; font-size: 20px; text-align: center; padding: 20px; }
+  /* HUD */
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; display: none; }
+  #hud.minimal #hud-box, #hud.minimal #route-bar, #hud.minimal #minimap { display: none; }
+  #hud-box { position: absolute; right: 16px; bottom: 16px; background: rgba(0,0,0,0.55); border-radius: 12px; padding: 12px 18px; text-align: right; min-width: 230px; }
+  #hud-speed { font-size: 46px; font-weight: 700; line-height: 1; }
+  #hud-gear { font-size: 22px; color: #ffd76e; margin-left: 8px; }
+  #hud-region { font-size: 18px; font-weight: 600; margin-top: 4px; }
+  #hud-landmark, #hud-distance, #hud-time, #hud-best, #hud-mode, #hud-car { font-size: 13px; opacity: 0.9; }
+  #hud-mode { color: #ffd76e; font-weight: 700; letter-spacing: 1px; }
+  #hud-warning { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); background: rgba(180,30,20,0.85); padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight: 600; display: none; max-width: 90vw; text-align: center; }
+  #route-bar { position: absolute; left: 16px; bottom: 16px; width: min(420px, 45vw); background: rgba(0,0,0,0.55); border-radius: 8px; padding: 8px 10px; }
+  #route-track { height: 8px; background: rgba(255,255,255,0.25); border-radius: 4px; overflow: hidden; }
+  #route-fill { height: 100%; width: 0%; background: #ffd76e; }
+  #route-label { font-size: 11px; margin-top: 4px; opacity: 0.85; }
+  #minimap { position: absolute; left: 16px; top: 16px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.3); }
+  #toast { position: fixed; left: 50%; bottom: 110px; transform: translateX(-50%); background: rgba(0,0,0,0.75); padding: 10px 18px; border-radius: 8px; font-size: 15px; display: none; z-index: 20; max-width: 88vw; text-align: center; }
+  #finish-banner { position: fixed; left: 50%; top: 22%; transform: translateX(-50%); background: rgba(0,0,0,0.8); border: 2px solid #ffd76e; padding: 18px 28px; border-radius: 12px; font-size: 20px; font-weight: 700; display: none; z-index: 25; text-align: center; }
+  /* Start screen */
+  #start-screen { position: fixed; inset: 0; background: linear-gradient(160deg, rgba(10,20,35,0.92), rgba(60,30,10,0.85)); z-index: 30; display: none; overflow-y: auto; }
+  .start-inner { max-width: 640px; margin: 8vh auto; padding: 24px; text-align: center; }
+  .start-inner h1 { font-size: 44px; margin: 0; letter-spacing: 4px; }
+  .start-inner h2 { font-size: 18px; color: #ffd76e; margin: 6px 0 18px; font-weight: 500; }
+  .start-inner p { font-size: 14px; opacity: 0.9; line-height: 1.5; }
+  .big-btn { display: block; width: 100%; margin: 10px 0; padding: 14px; font-size: 18px; font-weight: 700; background: #ffd76e; color: #111; border: none; border-radius: 10px; cursor: pointer; }
+  .big-btn.alt { background: rgba(255,255,255,0.15); color: #fff; }
+  /* Pause menu */
+  #pause-menu { position: fixed; inset: 0; background: rgba(5,10,18,0.88); z-index: 30; display: none; overflow-y: auto; }
+  .menu-inner { max-width: 560px; margin: 6vh auto; padding: 20px; }
+  .menu-inner h1 { text-align: center; letter-spacing: 3px; }
+  .menu-btn { display: block; width: 100%; margin: 8px 0; padding: 12px; font-size: 16px; background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.25); border-radius: 8px; cursor: pointer; text-align: left; }
+  .menu-btn:hover { background: rgba(255,215,110,0.25); }
+  .subpanel { display: none; background: rgba(255,255,255,0.06); border-radius: 8px; padding: 12px; margin: 8px 0; font-size: 14px; line-height: 1.7; }
+  .subpanel label { display: block; margin: 8px 0; }
+  .subpanel select, .subpanel input { margin-left: 8px; }
+  /* Photo mode */
+  #photo-panel { position: fixed; left: 16px; bottom: 16px; background: rgba(0,0,0,0.6); border-radius: 10px; padding: 12px 16px; z-index: 20; display: none; font-size: 14px; }
+  #photo-panel button { margin: 4px 6px 0 0; padding: 8px 14px; border-radius: 6px; border: none; background: #ffd76e; font-weight: 700; cursor: pointer; }
+  /* Tilt-shift style depth cue in photo mode: blurred top/bottom bands, sharp middle */
+  #photo-dof { position: fixed; inset: 0; z-index: 9; pointer-events: none; display: none;
+    -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 30%, transparent 70%, black 100%);
+    mask-image: linear-gradient(to bottom, black 0%, transparent 30%, transparent 70%, black 100%); }
+  /* Touch controls */
+  #touch-controls { position: fixed; inset: 0; pointer-events: none; z-index: 15; display: none; }
+  #touch-wheel { position: absolute; left: 24px; bottom: 90px; width: 110px; height: 110px; border-radius: 50%; border: 6px solid rgba(255,255,255,0.6); background: rgba(0,0,0,0.35); pointer-events: auto; touch-action: none; }
+  #touch-wheel::after { content: ''; position: absolute; left: 50%; top: 6px; width: 6px; height: 26px; background: #ffd76e; transform: translateX(-50%); border-radius: 3px; }
+  .pedal { position: absolute; bottom: 90px; width: 84px; height: 110px; border-radius: 12px; background: rgba(0,0,0,0.4); border: 2px solid rgba(255,255,255,0.5); color: #fff; font-size: 15px; font-weight: 700; pointer-events: auto; touch-action: none; display: flex; align-items: center; justify-content: center; }
+  #touch-gas { right: 24px; }
+  #touch-brake { right: 124px; }
+  @media (max-width: 700px) { #hud-box { min-width: 170px; } #hud-speed { font-size: 34px; } #minimap { width: 140px; height: 100px; } }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<div id="game-container"></div>
+<div id="loading">Loading Passo Sera…<br><span style="font-size:14px;opacity:.7">Three.js loads from the unpkg CDN — an internet connection is needed on first load.</span></div>
+
+<div id="hud">
+  <canvas id="minimap" width="220" height="150"></canvas>
+  <div id="hud-warning"></div>
+  <div id="hud-box">
+    <div><span id="hud-speed">0 mph</span><span id="hud-gear">1</span></div>
+    <div id="hud-region">Lago di Sera</div>
+    <div id="hud-landmark">▸ Lago di Sera — 0.0 km</div>
+    <div id="hud-distance">0.0 / 24.0 km</div>
+    <div id="hud-time">00:00.000</div>
+    <div id="hud-best">Free drive</div>
+    <div><span id="hud-mode">FREE DRIVE</span> · <span id="hud-car">Corsa 6S</span></div>
+  </div>
+  <div id="route-bar">
+    <div id="route-track"><div id="route-fill"></div></div>
+    <div id="route-label">Lago di Sera → Punta Stella · 24 km · Esc = menu</div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div id="finish-banner"><div id="finish-text"></div></div>
+
+<div id="photo-panel">
+  📷 Photo mode — drag to reframe · wheel to zoom · F aperture · G focus · Enter saves PNG
+  <br><button id="photo-save">Save PNG</button><button id="photo-exit">Exit (P)</button>
+</div>
+<div id="photo-dof"></div>
+
+<div id="touch-controls">
+  <div id="touch-wheel"></div>
+  <div id="touch-brake" class="pedal">BRAKE</div>
+  <div id="touch-gas" class="pedal">GAS</div>
+</div>
+
+<div id="start-screen">
+  <div class="start-inner">
+    <h1>STRADA</h1>
+    <h2>PASSO SERA · free clone · Lago di Sera → Punta Stella · 24 km</h2>
+    <p>One continuous mountain road through 6 regions: lake, forest, harbour, valley tunnels, eagle pass and a sunset coast run to the lighthouse. Three cars, free drive, time trial with ghost, and a road race against 5 AI cars.</p>
+    <button class="big-btn" id="start-free">Free drive</button>
+    <button class="big-btn alt" id="start-trial">Time trial (ghost + best time)</button>
+    <button class="big-btn alt" id="start-race">Road race vs 5 AI cars</button>
+    <p>W A S D drive · Space handbrake · Z/X shift · C camera · Q/E/B look · R recover · V cruise · P photo · Esc menu · Gamepad &amp; touch supported.<br>Best trial times and settings are saved in this browser (localStorage).</p>
+  </div>
+</div>
+
+<div id="pause-menu">
+  <div class="menu-inner">
+    <h1>❚❚ PAUSED</h1>
+    <button class="menu-btn" id="btn-resume">▶ Resume</button>
+    <button class="menu-btn" id="btn-car">🚗 Change car</button>
+    <div class="subpanel" id="panel-car"><div id="car-list"></div><div id="customise"></div></div>
+    <button class="menu-btn" id="btn-route">🗺 Route — jump to a region</button>
+    <div class="subpanel" id="panel-route"><div id="route-list"></div></div>
+    <button class="menu-btn" id="btn-photo">📷 Photo mode</button>
+    <button class="menu-btn" id="btn-controls">⌨ Controls</button>
+    <div class="subpanel" id="panel-controls">
+      W / ↑ accelerate · S / ↓ brake + reverse · A / D steer · Space handbrake · Z / X shift down / up<br>
+      C cycle cameras (chase / wide / hood / bumper / driver) · Q / E / B look left / right / behind<br>
+      R recover + repair · V cruise (free drive) · M sound · N music · H instruments · F fullscreen · P photo · Esc pause<br>
+      Gamepad: left stick steer, triggers accel / brake, right stick look, bottom face handbrake, top face camera, bumpers shift.<br>
+      Touch (landscape): drag the wheel, hold GAS / BRAKE pedals.
+    </div>
+    <button class="menu-btn" id="btn-settings">⚙ Settings</button>
+    <div class="subpanel" id="panel-settings">
+      <label>Speed units <select id="set-units"><option value="mph">mph</option><option value="kmh">km/h</option></select></label>
+      <label>Graphics preset <select id="set-preset"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+      <label><input type="checkbox" id="set-fpscap"> 30 FPS limit (phones)</label>
+      <label><input type="checkbox" id="set-sound"> Engine sound</label>
+      <label><input type="checkbox" id="set-music"> Music</label>
+      <label>Sound volume <input type="range" id="set-soundvol" min="0" max="1" step="0.05"></label>
+      <label>Music volume <input type="range" id="set-musicvol" min="0" max="1" step="0.05"></label>
+    </div>
+    <button class="menu-btn" id="btn-race">🏁 Road race vs 5 AI cars</button>
+    <button class="menu-btn" id="btn-trial">⏱ Time trial (ghost + best time)</button>
+    <button class="menu-btn" id="btn-free">🛣 Free drive</button>
+  </div>
+</div>
+
+<script>/*__LOGIC__*/</script>
+<script type="module">/*__GAME__*/</script>
+</body>
+</html>
