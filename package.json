@@ -1,0 +1,11 @@
+{
+  "license": "MIT",
+  "name": "strada-clone",
+  "private": true,
+  "scripts": {
+    "build": "node build.cjs",
+    "test": "node --test tests/core.test.mjs tests/logic.test.mjs"
+  },
+  "type": "module",
+  "version": "1.0.0"
+}

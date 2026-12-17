@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#131818">
+<title>STRADA — Passo Sera (free clone)</title>
+<meta name="description" content="Free clean-room clone: drive 24 km from an alpine lake to the Italian coast. Three sports cars, six sectors, time trials and racing.">
+<style>
+  @import url('./style.css');
+</style>
+</head>
+<body>
+<canvas id="world" aria-label="Strada driving game"></canvas>
+
+<!-- HUD -->
+<main id="hud" hidden>
+  <div id="hudTop">
+    <div id="sectorBox"><div id="sectorName">Lago di Sera</div><div id="sectorLabel">Lakeside</div></div>
+    <div id="landmarkBox"><div id="landmarkName">Rocca dell'Airone</div><div id="landmarkDist">0.9 km</div></div>
+    <div id="timerBox"><span id="timer">00:00.000</span><span id="position"></span></div>
+  </div>
+  <div id="msg"></div>
+  <canvas id="minimap" width="220" height="150"></canvas>
+  <div id="speedBox">
+    <div id="rpmBar"><div id="rpmFill"></div></div>
+    <div id="speedRow"><span id="speed">0</span><span id="speedUnit">mph</span></div>
+    <div id="gearRow"><span id="gear">1</span><span id="carName">Corsa 6S</span></div>
+  </div>
+  <div id="damageWarn" hidden>⚠ Damage — press R to repair</div>
+  <div id="modeTag">FREE DRIVE</div>
+</main>
+
+<!-- Touch controls -->
+<div id="touch" hidden>
+  <div id="steerWheel"></div>
+  <div id="pedals"><button id="pedalBrake">BRAKE</button><button id="pedalGas">DRIVE</button></div>
+  <div id="touchBtns"><button id="touchCam">C</button><button id="touchMenu">II</button></div>
+</div>
+
+<!-- Pause / menu overlay -->
+<div id="overlay" hidden>
+  <div class="panel" id="menuPanel">
+    <div class="brand">STRADA</div>
+    <div class="routeName">Passo Sera</div>
+    <div id="menuBody"></div>
+    <div class="menuFoot">Free clean-room clone · MIT · Not affiliated with the original</div>
+  </div>
+</div>
+
+<!-- Loading screen -->
+<div id="load">
+  <div id="plates" aria-hidden="true"></div>
+  <div class="bootBlock">
+    <div class="brand">STRADA</div>
+    <p class="routeName">Passo Sera</p>
+  </div>
+  <div class="photoNote"><span id="plateName">Starting grid</span><span id="platePlace">Lago di Sera</span></div>
+  <div class="loadFooter">
+    <aside class="boarding" aria-label="Driving controls">
+      <span><kbd>W</kbd> Drive</span><span><kbd>A</kbd><kbd>D</kbd> Steer</span><span><kbd>S</kbd> Brake</span><span><kbd>C</kbd> Camera</span><span><kbd>Esc</kbd> Menu</span>
+    </aside>
+    <div class="loadMeter">
+      <p id="loadMessage" role="status">Opening the route</p>
+      <span class="loadNumber" id="loadPct">0%</span>
+      <div id="bar"><div id="barFill"></div></div>
+    </div>
+  </div>
+</div>
+
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
